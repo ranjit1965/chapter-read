@@ -1,0 +1,18 @@
+# Web application
+flask
+flask-cors
+
+# Browser automation
+selenium
+webdriver-manager
+
+# Excel and data handling
+pandas
+openpyxl
+
+# HTML parsing (optional)
+beautifulsoup4
+lxml
+
+# Executable packaging (optional)
+pyinstaller

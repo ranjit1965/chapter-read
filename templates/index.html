@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Red Hat Automation Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+      margin: 0;
+      padding: 30px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h4 {
+      color: #1f2937;
+      font-size: 28px;
+      margin-bottom: 10px;
+      margin-top:5px;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.6);
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(10px);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 25px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .progress-card {
+      width: 250px;
+    }
+
+    .chapter-card {
+      width: 350px;
+      padding:50px;
+    }
+
+    .button, .week-btn {
+      padding: 12px 18px;
+      border: none;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .button {
+      background-color: #10b981;
+      margin-top: 15px;
+      width: 100%;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+    }
+
+    .button:hover {
+      background-color: #059669;
+    }
+
+    .week-btn {
+      background: linear-gradient(145deg, #60a5fa, #3b82f6);
+      box-shadow: 0 6px 12px rgba(59, 130, 246, 0.4);
+    }
+
+    .week-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(59, 130, 246, 0.5);
+    }
+
+    input {
+      padding: 12px;
+      margin: 8px 0;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      outline: none;
+      font-size: 15px;
+    }
+
+    #status {
+      margin-top: 15px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    pre {
+      background: #f0f9ff;
+      padding: 12px;
+      width: 100%;
+      height: 250px;
+      overflow-y: auto;
+      font-size: 14px;
+      border-radius: 10px;
+      border: 1px solid #dbeafe;
+    }
+
+    .week-section {
+      height: 100px;
+      text-align: center;
+      margin-top: 10px;
+      padding: 30px;
+      background-color: rgba(255, 255, 255, 0.7);
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .week-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+
+    @media (max-width: 800px) {
+      .container {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h4 style="display: flex; align-items: center;">
+    <img src="{{ url_for('static', filename='RedHatImage.png') }}" alt="Red Hat Logo" style="height: 70px; width:150px; margin-right: 10px;">
+    Automation Dashboard
+  </h4>
+
+<!-- Row 1: Only Week Automation Section -->
+<div class="container">
+  <!-- Week Automation -->
+  <div class="week-section" style="min-width: 300px;">
+    <div class="week-buttons">
+      <button class="week-btn" onclick="runWeek(1)">Week 1</button>
+      <button class="week-btn" onclick="runWeek(2)">Week 2</button>
+      <button class="week-btn" onclick="runWeek(3)">Week 3</button>
+      <button class="week-btn" onclick="runWeek(4)">Week 4</button>
+      <button class="week-btn" onclick="runWeek(5)">Week 5</button>
+    </div>
+    <span id="week-spinner" style="display:none; font-size:16px;">⏳ Running week automation...</span>
+  </div>
+</div>
+
+<!-- Row 2: Progress + Lab Hours + Chapter Finder -->
+<div class="container">
+  <!-- Chapter Link Finder -->
+  <div class="card chapter-card">
+    <label>🔎 Chapter Link Finder</label>
+    <input id="email" placeholder="Enter Email" />
+    <input id="password" type="password" placeholder="Enter Password" />
+    <input id="course_url" placeholder="Enter Course URL" />
+    <button class="button" onclick="startChapterFind()">Find Chapters</button>
+    <p id="status"></p>
+  </div>
+</div>
+
+
+  <script>
+    async function startChapterFind() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const course_url = document.getElementById("course_url").value.trim();
+      const statusEl = document.getElementById("status");
+
+      if (!email || !password || !course_url) {
+        statusEl.innerText = "⚠️ Please fill in all fields.";
+        return;
+      }
+
+      statusEl.innerText = "⏳ Starting extraction...";
+      try {
+        const response = await fetch("/chapterfind", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, course_url })
+        });
+
+        const data = await response.json();
+        statusEl.innerText = response.ok ? `✅ ${data.message}` : `❌ ${data.message || 'Error occurred.'}`;
+      } catch (err) {
+        statusEl.innerText = "❌ Network error: " + err.message;
+      }
+    }
+let weekRanges = {};
+
+async function loadWeekRanges() {
+  const res = await fetch('/chapter-ranges');
+  const data = await res.json();
+  weekRanges = data;
+  const buttons = document.querySelectorAll('.week-btn');
+  buttons.forEach((btn, index) => {
+    const week = index + 1;
+    const range = weekRanges[week];
+    if (range) btn.innerText = `Week ${week} (${range[0]}–${range[1]})`;
+  });
+}
+
+function runWeek(week) {
+  const spinner = document.getElementById("week-spinner");
+  spinner.style.display = 'inline';
+
+  const [start, end] = weekRanges[week];
+
+  fetch('/run-script', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ start_chapter: start, end_chapter: end })
+  })
+  .then(res => res.json())
+  .then(data => alert(data.message))
+  .catch(err => alert("❌ Error: " + err))
+  .finally(() => spinner.style.display = 'none');
+}
+
+window.onload = loadWeekRanges;
+
+  </script>
+</body>
+</html>
